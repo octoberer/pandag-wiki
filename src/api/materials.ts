@@ -46,3 +46,21 @@ export function getPublishedMaterials() {
     }),
   }
 }
+
+type PublishedSteps = {
+  items?: CheckItem[]
+}
+
+export function getPublishedSteps(taxonomy: string, tagId: number) {
+  const params = `taxonomy=${encodeURIComponent(taxonomy)}&tag_id=${tagId}`
+  const task = request<PublishedSteps>(`/materials/published/steps?${params}`)
+  return {
+    abort: task.abort,
+    promise: task.promise
+      .then((data) => (data.items ?? []).slice().sort((a, b) => a.sort - b.sort))
+      .catch((err: unknown) => {
+        if (err instanceof Error && err.message === '404') return []
+        throw err
+      }),
+  }
+}

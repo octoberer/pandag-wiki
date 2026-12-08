@@ -1,165 +1,130 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { getGuideTaxonomies, type GuideTag } from '../api/guide.ts'
+import { getPublishedSteps, type CheckItem } from '../api/materials.ts'
 
-type Tutorial = {
-  id: string
-  name: string
-  tags: string[]
-  steps: string[]
-  videoTitle: string
-  videoUrl: string
-}
-
-const tutorials: Tutorial[] = [
-  {
-    id: 'battery-compartment',
-    name: 'Battery Compartment',
-    tags: ['Battery', 'Power supply', 'Electricity', 'Charging'],
-    steps: [
-      'After turning off the machine, open the hood, place the battery into the battery compartment with the power cord end facing towards the rear of the vehicle.',
-      'Insert the power connector in the correct direction, ensure the latch is securely in place and you hear a "click" sound. The wiring harness must not be pinched.',
-      'Check according to the four-item checklist: battery fixation, connector latch, wiring harness routing, and battery compartment cover closure. If any item is not in place, it needs to be redone.',
-      'Start the car and park it in front of the charging station. Confirm that the car display shows that charging is in progress.',
-    ],
-    videoTitle: 'Product unboxing tutorial',
-    videoUrl: 'https://www.youtube.com',
-  },
-  {
-    id: 'charging-pile',
-    name: 'Charging Pile',
-    tags: ['Charging', 'Power supply', 'Station'],
-    steps: [
-      'Park the machine in front of the charging pile and line up the charging contacts.',
-      'Confirm the pile indicator is on, then leave the machine docked.',
-      'Check the display and confirm that charging has started. If it has not, realign the machine and try again.',
-    ],
-    videoTitle: 'Charging pile tutorial',
-    videoUrl: 'https://www.youtube.com',
-  },
-  {
-    id: 'remote-control',
-    name: 'Remote Control',
-    tags: ['Remote', 'Pairing', 'Control'],
-    steps: [
-      'Install the batteries and turn on the remote control.',
-      'Hold the pairing button until the machine confirms the connection.',
-      'Test forward, reverse, and stop before using the machine in the field.',
-    ],
-    videoTitle: 'Remote control tutorial',
-    videoUrl: 'https://www.youtube.com',
-  },
-  {
-    id: 'sim-card-slot',
-    name: 'SIM Card Slot',
-    tags: ['SIM', 'Network', 'Connectivity'],
-    steps: [
-      'Power off the machine and open the SIM card slot cover.',
-      'Insert the card in the marked direction until it clicks into place.',
-      'Close the cover and confirm that the network icon appears on the display.',
-    ],
-    videoTitle: 'SIM card tutorial',
-    videoUrl: 'https://www.youtube.com',
-  },
-  {
-    id: 'cutterhead',
-    name: 'Cutterhead',
-    tags: ['Cutterhead', 'Blade', 'Maintenance'],
-    steps: [
-      'Turn off the machine and wait until the cutterhead has stopped completely.',
-      'Check the blades for damage and clear any wrapped debris.',
-      'Close the cutterhead guard and confirm it is latched before starting again.',
-    ],
-    videoTitle: 'Cutterhead tutorial',
-    videoUrl: 'https://www.youtube.com',
-  },
-  {
-    id: 'driving-wheel',
-    name: 'Driving Wheel',
-    tags: ['Wheel', 'Drive', 'Chassis'],
-    steps: [
-      'Check the tires for cuts, low pressure, or lodged stones.',
-      'Confirm the wheel nuts are tight and the wheel turns freely.',
-      'Drive a short distance and listen for grinding or slipping.',
-    ],
-    videoTitle: 'Driving wheel tutorial',
-    videoUrl: 'https://www.youtube.com',
-  },
-  {
-    id: 'sensor',
-    name: 'Sensor',
-    tags: ['Sensor', 'Detection', 'Calibration'],
-    steps: [
-      'Wipe dust and grass off the sensor window.',
-      'Confirm the sensor cable is seated and is not pinched.',
-      'Run a detection check and verify that the display reports a normal status.',
-    ],
-    videoTitle: 'Sensor tutorial',
-    videoUrl: 'https://www.youtube.com',
-  },
-  {
-    id: 'chassis-and-shield',
-    name: 'Chassis and Shield',
-    tags: ['Chassis', 'Shield', 'Protection'],
-    steps: [
-      'Inspect the chassis and shields for cracks or loose fasteners.',
-      'Clear packed debris from under the shields.',
-      'Refit any loose cover and confirm it sits flush.',
-    ],
-    videoTitle: 'Chassis and shield tutorial',
-    videoUrl: 'https://www.youtube.com',
-  },
-]
-
-const shell =
-  'rounded-xl border border-white/10 sm:rounded-3xl sm:border-[rgba(255,255,255,0.29)]'
-
-const panel = `${shell} bg-[linear-gradient(180deg,rgba(70,42,188,0.1)_-15.09%,rgba(22,22,22,0.39)_58.57%,#161616_99.83%)] sm:bg-[linear-gradient(180deg,rgba(70,42,188,0.17)_-15.09%,rgba(22,22,22,0.39)_58.57%,#161616_99.83%)]`
+const panel =
+  'rounded-xl border border-[rgba(255,255,255,0.16)] bg-black bg-[linear-gradient(185deg,rgba(107,72,255,0.06)_8.16%,rgba(255,255,255,0.09)_96%)] shadow-[0_4px_31px_11px_rgba(255,255,255,0.11)] backdrop-blur-[9px] sm:rounded-[28px]'
 
 const contentBg =
-  'bg-[linear-gradient(180deg,rgba(70,42,188,0.17)_-15.09%,rgba(22,22,22,0.39)_58.57%,#161616_99.83%)]'
+  'rounded-xl border border-[rgba(255,255,255,0.29)] bg-[linear-gradient(189deg,rgba(70,42,188,0.17)_-6.81%,rgba(255,255,255,0.15)_105.8%,rgba(255,255,255,0.14)_168.87%)] backdrop-blur-[4px] sm:rounded-3xl sm:bg-[linear-gradient(180deg,rgba(70,42,188,0.17)_-15.09%,rgba(22,22,22,0.39)_58.57%,#161616_99.83%)] sm:backdrop-blur-none'
+
+function youtubeId(file: { file_url: string; object_key: string }) {
+  if (file.object_key.startsWith('youtube:')) return file.object_key.slice(8)
+  try {
+    return new URL(file.file_url).searchParams.get('v') ?? ''
+  } catch {
+    return ''
+  }
+}
 
 function Tutorials() {
+  const [query, setQuery] = useState('')
   const [keyword, setKeyword] = useState('')
-  const [activeId, setActiveId] = useState(tutorials[0].id)
-  const query = keyword.trim().toLowerCase()
-  const visible = query
-    ? tutorials.filter((item) => `${item.name} ${item.tags.join(' ')}`.toLowerCase().includes(query))
-    : tutorials
-  const active = visible.find((item) => item.id === activeId) ?? visible[0]
+  const [tags, setTags] = useState<GuideTag[]>([])
+  const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading')
+  const [activeId, setActiveId] = useState<number | null>(null)
+  const [steps, setSteps] = useState<CheckItem[]>([])
+  const [stepStatus, setStepStatus] = useState<'loading' | 'ready' | 'error'>('loading')
+  const active = tags.find((item) => item.id === activeId) ?? null
+  const video = steps[0]?.files?.slice().sort((a, b) => a.sort - b.sort)[0]
+  const videoUrl = video?.file_url ?? ''
+  const videoKey = video && videoUrl ? youtubeId(video) : ''
+  const videoLabel = active?.name_en ?? ''
+
+  const search = (value: string) => setKeyword(value.trim())
+
+  useEffect(() => {
+    const task = getGuideTaxonomies('part', keyword)
+    task.promise
+      .then((items) => {
+        const next = items[0]?.tags ?? []
+        setTags(next)
+        setActiveId((current) => (next.some((tag) => tag.id === current) ? current : (next[0]?.id ?? null)))
+        setStatus('ready')
+      })
+      .catch((err: unknown) => {
+        if (err instanceof DOMException && err.name === 'AbortError') return
+        setStatus('error')
+      })
+    return () => task.abort()
+  }, [keyword])
+
+  useEffect(() => {
+    if (activeId == null) return
+    let cancelled = false
+    const task = getPublishedSteps('part', activeId)
+    setSteps([])
+    setStepStatus('loading')
+    task.promise
+      .then((items) => {
+        if (cancelled) return
+        setSteps(items)
+        setStepStatus('ready')
+      })
+      .catch((err: unknown) => {
+        if (cancelled || (err instanceof DOMException && err.name === 'AbortError')) return
+        setStepStatus('error')
+      })
+    return () => {
+      cancelled = true
+      task.abort()
+    }
+  }, [activeId])
 
   return (
     <main className="container pt-6 pb-10 sm:pt-10 sm:pb-16">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:gap-6">
-        <aside
-          className={`${panel} overflow-hidden sm:w-[340px] sm:shrink-0 sm:shadow-[0_0_40px_rgba(107,72,255,0.16)]`}
-        >
-          <label className="mx-4 mt-4 flex h-10 items-center gap-2 rounded-full border border-white/25 px-3 sm:mx-4 sm:mt-5">
-            <img src="/faqs/search.svg" alt="" className="size-4 shrink-0" />
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-stretch sm:gap-6">
+        <aside className={`${panel} sticky top-[70px] z-10 overflow-hidden sm:static sm:w-[340px] sm:shrink-0`}>
+          <form
+            className="mx-4 mt-4 flex h-10 items-center gap-2 rounded-full border border-white/25 px-3 sm:mx-4 sm:mt-5"
+            onSubmit={(event) => {
+              event.preventDefault()
+              search(query)
+            }}
+          >
+            <button type="submit" aria-label="Search" className="shrink-0 cursor-pointer">
+              <img src="/faqs/search.svg" alt="" className="size-4" />
+            </button>
             <input
-              value={keyword}
-              onChange={(event) => setKeyword(event.target.value)}
-              maxLength={64}
+              value={query}
+              onChange={(event) => {
+                const value = event.target.value
+                setQuery(value)
+                if (!value.trim()) search('')
+              }}
+              onKeyDown={(event) => {
+                if (event.key !== 'Enter' || event.nativeEvent.isComposing) return
+                event.preventDefault()
+                search(event.currentTarget.value)
+              }}
+              enterKeyHint="search"
+              maxLength={128}
               placeholder="Search for component keywords"
-              className="min-w-0 flex-1 bg-transparent text-sm text-white outline-none placeholder:text-white/45"
+              className="min-w-0 flex-1 bg-transparent text-[12px] text-white/54 outline-none placeholder:text-white/54 sm:text-[18px]"
             />
-          </label>
-          {visible.length === 0 ? (
-            <p className="px-5 py-6 text-sm text-white/55">No matching components.</p>
+          </form>
+          {status === 'loading' ? (
+            <p className="px-5 py-6 text-[12px] text-white/54 sm:text-[18px]">Loading...</p>
+          ) : status === 'error' ? (
+            <p className="px-5 py-6 text-[12px] text-white/54 sm:text-[18px]">Couldn't load components.</p>
+          ) : tags.length === 0 ? (
+            <p className="px-5 py-6 text-[12px] text-white/54 sm:text-[18px]">No matching components.</p>
           ) : (
             <ul className="mt-3 pb-3">
-              {visible.map((item) => {
-                const selected = item.id === active?.id
+              {tags.map((item) => {
+                const selected = item.id === activeId
                 return (
                   <li key={item.id}>
                     <button
                       type="button"
                       aria-current={selected ? 'true' : undefined}
                       onClick={() => setActiveId(item.id)}
-                      className={`w-full cursor-pointer border-l-[3px] px-5 py-3 text-left text-sm sm:py-3.5 sm:text-[15px] ${selected
-                        ? 'border-[#6B48FF] bg-[#6B48FF]/14 font-medium text-white'
-                        : 'border-transparent text-white hover:bg-white/5'
+                      className={`w-full cursor-pointer border-l-[3px] px-5 py-3 text-left text-[12px] text-white/54 sm:py-3.5 sm:text-[18px] ${selected
+                        ? 'border-[#6B48FF] bg-[#6B48FF]/14 font-medium'
+                        : 'border-transparent hover:bg-white/5'
                         }`}
                     >
-                      {item.name}
+                      {item.name_en}
                     </button>
                   </li>
                 )
@@ -168,37 +133,72 @@ function Tutorials() {
           )}
         </aside>
 
-        <section className={`${contentBg} min-w-0 flex-1 rounded-xl border border-[rgba(255,255,255,0.29)] px-5 py-6 sm:rounded-3xl sm:px-8 sm:py-8`}>
-          {active ? (
-            <>
-              <h1 className="text-xl font-semibold text-white sm:text-2xl">{active.name}</h1>
-              {/* <p className="mt-2 text-xs text-white/55 sm:text-sm">{active.tags.join(' | ')}</p> */}
-              <ol className="mt-6">
-                {active.steps.map((step, index) => (
-                  <li
-                    key={step}
-                    className="border-b border-white/20 py-4 text-sm leading-6 text-white sm:py-5 sm:text-[15px] sm:leading-7"
-                  >
-                    {index + 1}.{step}
-                  </li>
-                ))}
-              </ol>
-              <div className="mt-8 flex flex-col items-center">
-                <div className="flex h-[168px] w-full max-w-[320px] items-center justify-center rounded-xl bg-[#3A3A3A] px-6 text-center text-sm text-white/80">
-                  {active.videoTitle}
-                </div>
-                <a
-                  href={active.videoUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="mt-4 text-sm text-[#6B48FF]"
-                >
-                  {active.videoTitle}.youtube.com
-                </a>
-              </div>
-            </>
+        <section className={`${contentBg} min-w-0 flex-1 p-2.5 sm:px-8 sm:py-8`}>
+          {status !== 'ready' ? (
+            <p className="text-[12px] text-white sm:text-[18px]">{status === 'error' ? "Couldn't load components." : 'Loading...'}</p>
+          ) : !active ? (
+            <p className="text-[12px] text-white sm:text-[18px]">No matching components.</p>
           ) : (
-            <p className="text-sm text-white/55">No matching components.</p>
+            <>
+              <h1 className="text-[14px] font-semibold text-white sm:text-[24px]">{active.name_en}</h1>
+              {stepStatus === 'loading' ? (
+                <p className="mt-6 text-[12px] text-white sm:text-[18px]">Loading...</p>
+              ) : stepStatus === 'error' ? (
+                <p className="mt-6 text-[12px] text-white sm:text-[18px]">Couldn't load steps.</p>
+              ) : steps.length === 0 ? (
+                <p className="mt-6 text-[12px] text-white sm:text-[18px]">No steps for this component.</p>
+              ) : (
+                <ol className="mt-5 sm:mt-6">
+                  {steps.map((step, index) => (
+                    <li
+                      key={step.id}
+                      className="border-b border-white/20 py-4 text-[12px] leading-5 text-white sm:py-5 sm:text-[18px] sm:leading-7"
+                    >
+                      {index + 1}.{step.step_name_en}
+                    </li>
+                  ))}
+                </ol>
+              )}
+              {stepStatus === 'ready' && videoUrl && (
+                <div className="mt-6 flex flex-col items-center">
+                  <a
+                    href={videoUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    aria-label={videoLabel}
+                    className="group relative block w-full overflow-hidden rounded-xl bg-[#272727] sm:w-1/2"
+                  >
+                    {videoKey ? (
+                      <img
+                        src={`https://i.ytimg.com/vi/${videoKey}/maxresdefault.jpg`}
+                        alt=""
+                        className="aspect-video w-full object-cover"
+                        onError={(event) => {
+                          const img = event.currentTarget
+                          const fallback = `https://i.ytimg.com/vi/${videoKey}/hqdefault.jpg`
+                          if (img.src !== fallback) img.src = fallback
+                        }}
+                      />
+                    ) : (
+                      <span className="flex aspect-video items-center justify-center px-6 text-center text-sm text-white">
+                        {videoLabel}
+                      </span>
+                    )}
+                    <span className="absolute top-1/2 left-1/2 flex h-12 w-[68px] -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-xl bg-[#212121]/80 transition-colors group-hover:bg-[#FF0000]">
+                      <span className="ml-1 border-y-[11px] border-l-[19px] border-y-transparent border-l-white" />
+                    </span>
+                  </a>
+                  <a
+                    href={videoUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="mt-3 max-w-full truncate text-center text-[10px] text-[#6B48FF] sm:mt-4 sm:w-1/2 sm:text-[16px]"
+                  >
+                    {videoLabel}.youtube.com
+                  </a>
+                </div>
+              )}
+            </>
           )}
         </section>
       </div>
