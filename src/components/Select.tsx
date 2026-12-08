@@ -70,7 +70,7 @@ function Select({
           setKeyword('')
           setOpen((current) => !current)
         }}
-        className={`flex h-[42px] w-full cursor-pointer items-center gap-2 rounded-lg border px-2.5 text-left text-white outline-none disabled:cursor-default disabled:opacity-60 ${solid ? 'bg-[#2A2A2A] text-sm' : 'bg-white/32 text-base font-light'} ${invalid ? 'border-[#E89898]' : 'border-transparent'}`}
+        className={`flex h-[42px] w-full cursor-pointer items-center gap-2 rounded-lg border px-2.5 text-left text-white outline-none disabled:cursor-default disabled:opacity-60 ${solid ? 'bg-[#2A2A2A] text-sm' : 'bg-white/32 text-sm font-light sm:text-base'} ${invalid ? 'border-[#E89898]' : 'border-transparent'}`}
       >
         <span className={`min-w-0 flex-1 truncate ${solid && !selected ? 'text-[#8A8A8A]' : ''}`}>
           {selected?.label || placeholder}
@@ -108,7 +108,7 @@ function Select({
                       onChange(item.value)
                       close()
                     }}
-                    className={`w-full cursor-pointer px-4 py-2 text-left hover:bg-white/10 ${solid ? 'text-sm' : 'text-base'} ${active ? 'text-[#6B48FF]' : 'text-white'}`}
+                    className={`w-full cursor-pointer px-4 py-2 text-left hover:bg-white/10 ${solid ? 'text-sm' : 'text-sm sm:text-base'} ${active ? 'text-[#6B48FF]' : 'text-white'}`}
                   >
                     {item.label}
                   </button>
@@ -116,7 +116,7 @@ function Select({
               )
             })}
             {filterable && visible.length === 0 ? (
-              <li className={`px-4 py-2 text-[#8A8A8A] ${solid ? 'text-sm' : 'text-base'}`}>No results</li>
+              <li className={`px-4 py-2 text-[#8A8A8A] ${solid ? 'text-sm' : 'text-sm sm:text-base'}`}>No results</li>
             ) : null}
           </ul>
         </div>

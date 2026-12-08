@@ -6,8 +6,10 @@ export type Faq = {
   answer: string
   category_id: number
   category_label: string
+  category_label_en: string
   step_id: number
   step_label: string
+  step_label_en: string
   sort: number
   status: number
   status_label: string
@@ -17,6 +19,7 @@ export type FaqGroup = {
   category_id: number
   category_code: string
   category_label: string
+  category_label_en: string
   sort: number
   items: Faq[]
 }

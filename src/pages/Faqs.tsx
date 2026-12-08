@@ -147,7 +147,7 @@ function Faqs() {
   }, [keyword])
 
   return (
-    <main className="container pt-7 pb-10 sm:pt-20 sm:pb-16">
+    <main className="container pt-6 pb-10 sm:pt-20 sm:pb-16">
       <label className={`${panel} hidden h-16 items-center gap-5 px-10 sm:flex`}>
         <img src="/faqs/search.svg" alt="" />
         <input
@@ -164,16 +164,16 @@ function Faqs() {
       </label>
 
       {status !== 'ready' ? (
-        <p className="mt-6 text-sm text-white/60">
+        <p className="text-sm text-white/60 sm:mt-6">
           {status === 'error' ? "Couldn't load FAQs." : 'Loading...'}
         </p>
       ) : groups.length === 0 ? (
-        <p className="mt-6 text-sm text-white/60">No matching questions.</p>
+        <p className="text-sm text-white/60 sm:mt-6">No matching questions.</p>
       ) : (
-        <div className="mt-5 space-y-5">
+        <div className="space-y-5 sm:mt-5">
           {groups.map((group) => (
             <section key={group.category_id} className={`${panel} px-5 pt-5 pb-5 sm:px-6`}>
-              <h2 className="text-sm font-semibold text-[#6B48FF] sm:text-2xl">{group.category_label}</h2>
+              <h2 className="text-sm font-semibold text-[#6B48FF] sm:text-2xl">{group.category_label_en}</h2>
               <p className="mt-1 text-[9px] text-white/60 sm:mt-2.5 sm:text-sm">Q&A</p>
               <ul className="mt-5">
                 {group.items.map((item, index) => {
@@ -248,12 +248,12 @@ function Faqs() {
             >
               <img src="/faqs/close.svg" alt="" className="block size-6" />
             </button>
-            <h2 id="ask-title" className="text-center text-[22px] leading-[1.47] font-semibold text-white">
+            <h2 id="ask-title" className="text-center text-sm leading-[1.47] font-semibold text-white sm:text-[22px]">
               Submit a question
             </h2>
             <form noValidate className="mx-auto mt-12 w-full max-w-[715px]" onSubmit={submitAsk}>
               <label className="block">
-                <span className="text-base font-medium text-white">Problem classification*</span>
+                <span className="text-sm font-medium text-white sm:text-base">Problem classification*</span>
                 <div className="mt-3.5">
                   <Select
                     value={categoryId}
@@ -267,10 +267,10 @@ function Faqs() {
                     }))}
                   />
                 </div>
-                {askTried && categoryError ? <p className="mt-1.5 text-sm text-[#E89898]">{categoryError}</p> : null}
+                {askTried && categoryError ? <p className="mt-1.5 text-xs text-[#E89898] sm:text-sm">{categoryError}</p> : null}
               </label>
               <label className="mt-5 block">
-                <span className="text-base font-medium text-white">Problem description*</span>
+                <span className="text-sm font-medium text-white sm:text-base">Problem description*</span>
                 <textarea
                   value={description}
                   maxLength={2000}
@@ -278,12 +278,12 @@ function Faqs() {
                   aria-invalid={askTried && !!descriptionError}
                   onChange={(event) => setDescription(event.target.value)}
                   placeholder="Please describe the problem you encountered"
-                  className={`mt-3.5 h-[86px] w-full resize-none rounded-lg border bg-white/32 px-2.5 py-5 text-base font-light text-white outline-none placeholder:text-white ${askTried && descriptionError ? 'border-[#E89898]' : 'border-transparent'}`}
+                  className={`mt-3.5 h-[86px] w-full resize-none rounded-lg border bg-white/32 px-2.5 py-5 text-sm font-light text-white outline-none placeholder:text-white sm:text-base ${askTried && descriptionError ? 'border-[#E89898]' : 'border-transparent'}`}
                 />
-                {askTried && descriptionError ? <p className="mt-1.5 text-sm text-[#E89898]">{descriptionError}</p> : null}
+                {askTried && descriptionError ? <p className="mt-1.5 text-xs text-[#E89898] sm:text-sm">{descriptionError}</p> : null}
               </label>
               <label className="mt-5 block">
-                <span className="text-base font-medium text-white">Contact email*</span>
+                <span className="text-sm font-medium text-white sm:text-base">Contact email*</span>
                 <input
                   type="email"
                   value={email}
@@ -292,27 +292,27 @@ function Faqs() {
                   aria-invalid={askTried && !!emailError}
                   onChange={(event) => setEmail(event.target.value)}
                   placeholder="Name.shsusi.com"
-                  className={`mt-3.5 h-[42px] w-full rounded-lg border bg-white/32 px-2.5 text-base font-light text-white outline-none placeholder:text-white disabled:opacity-60 ${askTried && emailError ? 'border-[#E89898]' : 'border-transparent'}`}
+                  className={`mt-3.5 h-[42px] w-full rounded-lg border bg-white/32 px-2.5 text-sm font-light text-white outline-none placeholder:text-white disabled:opacity-60 sm:text-base ${askTried && emailError ? 'border-[#E89898]' : 'border-transparent'}`}
                 />
-                {askTried && emailError ? <p className="mt-1.5 text-sm text-[#E89898]">{emailError}</p> : null}
+                {askTried && emailError ? <p className="mt-1.5 text-xs text-[#E89898] sm:text-sm">{emailError}</p> : null}
               </label>
               <div className="mt-7 flex items-center justify-center gap-5">
                 <button
                   type="button"
                   onClick={closeAsk}
-                  className="h-[42px] w-[152px] cursor-pointer rounded-full border border-white text-base font-medium text-white"
+                  className="h-[42px] w-[152px] cursor-pointer rounded-full border border-white text-sm font-medium text-white sm:text-base"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={askStatus === 'loading' || askStatus === 'submitting'}
-                  className="h-[42px] w-[152px] cursor-pointer rounded-full bg-[#6B48FF] text-base font-semibold text-white disabled:opacity-60"
+                  className="h-[42px] w-[152px] cursor-pointer rounded-full bg-[#6B48FF] text-sm font-semibold text-white disabled:opacity-60 sm:text-base"
                 >
                   Submit
                 </button>
               </div>
-              {askError ? <p className="mt-4 text-center text-sm text-white/70">{askError}</p> : null}
+              {askError ? <p className="mt-4 text-center text-xs text-white/70 sm:text-sm">{askError}</p> : null}
             </form>
           </div>
         </div>
