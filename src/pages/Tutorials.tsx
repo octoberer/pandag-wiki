@@ -100,7 +100,7 @@ function Tutorials() {
               enterKeyHint="search"
               maxLength={128}
               placeholder="Search for component keywords"
-              className="min-w-0 flex-1 bg-transparent text-[12px] text-white/54 outline-none placeholder:text-white/54 sm:text-[18px]"
+              className="min-w-0 flex-1 bg-transparent text-[12px] text-white/54 outline-none placeholder:text-white/54 sm:text-[14px]"
             />
           </form>
           {status === 'loading' ? (
@@ -110,7 +110,7 @@ function Tutorials() {
           ) : tags.length === 0 ? (
             <p className="px-5 py-6 text-[12px] text-white/54 sm:text-[18px]">No matching components.</p>
           ) : (
-            <ul className="mt-3 pb-3">
+            <ul className="mt-3 sm:mt-4.5 pb-3">
               {tags.map((item) => {
                 const selected = item.id === activeId
                 return (
@@ -119,9 +119,9 @@ function Tutorials() {
                       type="button"
                       aria-current={selected ? 'true' : undefined}
                       onClick={() => setActiveId(item.id)}
-                      className={`w-full cursor-pointer border-l-[3px] px-5 py-3 text-left text-[12px] text-white/54 sm:py-3.5 sm:text-[18px] ${selected
-                        ? 'border-[#6B48FF] bg-[#6B48FF]/14 font-medium'
-                        : 'border-transparent hover:bg-white/5'
+                      className={`w-full cursor-pointer border-l-[3px] px-5 py-2.5 text-left text-[12px] sm:py-[15px] sm:text-[18px] ${selected
+                        ? 'border-[#6B48FF] bg-[#6B48FF]/14 font-medium text-white'
+                        : 'border-transparent text-white/54 hover:text-white'
                         }`}
                     >
                       {item.name_en}
