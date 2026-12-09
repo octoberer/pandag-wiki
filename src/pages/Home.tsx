@@ -214,11 +214,11 @@ function Home() {
                     >
                       {step.sort}
                     </button>
-                    <p className="mt-3 text-sm font-medium whitespace-nowrap text-white">
+                    <p className="mt-3 w-full text-center text-sm font-medium text-white">
                       {step.step_name_en}
                     </p>
                     {step.subtitle_en ? (
-                      <p className="mt-1 text-xs whitespace-nowrap text-white/60">{step.subtitle_en}</p>
+                      <p className="mt-1 w-full text-center text-xs text-white/60">{step.subtitle_en}</p>
                     ) : null}
                   </li>
                 )
@@ -227,7 +227,7 @@ function Home() {
           </div>
 
           <div className="mt-8 flex items-center gap-2.5">
-            <span className="shrink-0 text-xs text-white">Progress：{percent}%</span>
+            <span className="shrink-0 text-xs text-white">Progress: {percent}%</span>
             <div className="relative h-2.5 flex-1 rounded-full bg-white/80">
               <div
                 className="h-full rounded-full bg-[linear-gradient(90deg,rgba(29,35,214,0.81)_0%,rgba(102,107,255,0.81)_52.9%,rgba(197,181,255,0.81)_100%)]"

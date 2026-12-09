@@ -6,20 +6,21 @@
 
 .container {
   width: 100%;
-  max-width: 1040px;
+  max-width: calc(1040px + 24px);
   margin-inline: auto;
   padding-inline: 12px;
 }
 
 @media (width >= 640px) {
   .container {
-    padding-inline: 0;
+    max-width: calc(1040px + 48px);
+    padding-inline: 24px;
   }
 }
 
 @media (width > 1600px) {
   .container {
-    max-width: 1280px;
+    max-width: calc(1280px + 48px);
   }
 }
 

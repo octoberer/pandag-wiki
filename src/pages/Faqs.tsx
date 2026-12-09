@@ -281,7 +281,7 @@ function Faqs() {
                   aria-invalid={askTried && !!descriptionError}
                   onChange={(event) => setDescription(event.target.value)}
                   placeholder="Please describe the problem you encountered"
-                  className={`mt-3.5 h-[86px] w-full resize-none rounded-lg border bg-white/32 px-2.5 py-5 text-sm font-light text-white outline-none placeholder:text-white sm:text-base ${askTried && descriptionError ? 'border-[#E89898]' : 'border-transparent'}`}
+                  className={`mt-3.5 h-[86px] w-full resize-none rounded-lg border bg-white/32 px-2.5 py-5 text-sm font-light text-white outline-none placeholder:text-white/55 sm:text-base ${askTried && descriptionError ? 'border-[#E89898]' : 'border-transparent'}`}
                 />
                 {askTried && descriptionError ? <p className="mt-1.5 text-xs text-[#E89898] sm:text-sm">{descriptionError}</p> : null}
               </label>
@@ -295,7 +295,7 @@ function Faqs() {
                   aria-invalid={askTried && !!emailError}
                   onChange={(event) => setEmail(event.target.value)}
                   placeholder="Name.shsusi.com"
-                  className={`mt-3.5 h-[42px] w-full rounded-lg border bg-white/32 px-2.5 text-sm font-light text-white outline-none placeholder:text-white disabled:opacity-60 sm:text-base ${askTried && emailError ? 'border-[#E89898]' : 'border-transparent'}`}
+                  className={`mt-3.5 h-[42px] w-full rounded-lg border bg-white/32 px-2.5 text-sm font-light text-white outline-none placeholder:text-white/55 disabled:opacity-60 sm:text-base ${askTried && emailError ? 'border-[#E89898]' : 'border-transparent'}`}
                 />
                 {askTried && emailError ? <p className="mt-1.5 text-xs text-[#E89898] sm:text-sm">{emailError}</p> : null}
               </label>

@@ -645,7 +645,7 @@ function ContactSupport() {
             </svg>
             <UploadIcon />
             <span className="mt-3 text-sm text-white">Click to select, or drag and drop the file here</span>
-            <span className="mt-2 max-w-[680px] text-center text-xs sm:text-sm leading-5 text-[#8A8A8A]">
+            <span className="mt-2 text-center text-xs sm:text-sm leading-5 text-[#8A8A8A]">
               Videos should not exceed 500MB, and images should not exceed 2MB. A maximum of five files can be uploaded, with a maximum of three videos
             </span>
           </button>
