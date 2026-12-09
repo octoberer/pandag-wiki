@@ -177,7 +177,7 @@ function Home() {
 
   if (status !== 'ready' || !summary) {
     return (
-      <main className="container pt-8 pb-16">
+      <main className="container pt-5 pb-16 sm:pt-10">
         <p className="text-sm text-white/60">
           {status === 'error' ? "Couldn't load the guide." : 'Loading...'}
         </p>
@@ -188,7 +188,7 @@ function Home() {
   const located = steps.find((step) => step.id === locatedId) ?? steps[0]
 
   return (
-    <main className="container pt-8 pb-16">
+    <main className="container pt-5 pb-16 sm:pt-10">
       <div id="progress-card" className="sticky top-[71px] z-10 hidden bg-black sm:block">
         <section className={`${card} px-5 pt-5 pb-6`}>
           <div className="flex items-center gap-5">

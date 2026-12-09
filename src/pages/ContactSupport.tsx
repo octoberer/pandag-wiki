@@ -467,7 +467,7 @@ function ContactSupport() {
   const dropStroke = dragging ? '#6B48FF' : tried && uploadError ? '#E89898' : 'rgba(255, 255, 255, 0.37)'
 
   return (
-    <main className="container pt-6 pb-16 sm:pt-20">
+    <main className="container pt-5 pb-16 sm:pt-10">
       <h1 className="sr-only">Contact Support</h1>
       <form
         noValidate

@@ -72,7 +72,7 @@ function Tutorials() {
   }, [activeId])
 
   return (
-    <main className="container pt-6 pb-10 sm:pt-10 sm:pb-16">
+    <main className="container pt-5 pb-10 sm:pt-10 sm:pb-16">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-stretch sm:gap-6">
         <aside className={`${panel} sticky top-[70px] z-10 overflow-hidden sm:static sm:w-1/3 sm:max-w-[340px] sm:shrink-0`}>
           <form

@@ -154,7 +154,7 @@ function Faqs() {
   }, [keyword])
 
   return (
-    <main className="container pt-6 pb-10 sm:pt-20 sm:pb-16">
+    <main className="container pt-5 pb-10 sm:pt-10 sm:pb-16">
       <label className={`${panel} hidden h-16 items-center gap-5 px-10 sm:flex`}>
         <img src="/faqs/search.svg" alt="" />
         <input
