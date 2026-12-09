@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type SubmitEvent } from 'react'
 import { Link } from 'react-router'
 import { getFaqsByGroup, getQaCategories, submitFaqFeedback, type FaqGroup, type QaCategory } from '../api/faq.ts'
 import Select from '../components/Select.tsx'
+import SuccessDialog from '../components/SuccessDialog.tsx'
 
 const panel =
   'rounded-xl border border-white/10 bg-[linear-gradient(180deg,rgba(70,42,188,0.1)_-15.09%,rgba(22,22,22,0.39)_58.57%,#161616_99.83%)] sm:rounded-3xl sm:border-[rgba(255,255,255,0.29)] sm:bg-[linear-gradient(180deg,rgba(70,42,188,0.17)_-15.09%,rgba(22,22,22,0.39)_58.57%,#161616_99.83%)]'
@@ -48,6 +49,7 @@ function Faqs() {
   const [askStatus, setAskStatus] = useState<'idle' | 'loading' | 'ready' | 'submitting' | 'error'>('idle')
   const [askError, setAskError] = useState('')
   const [askTried, setAskTried] = useState(false)
+  const [submitted, setSubmitted] = useState(false)
   const categoryError = categoryId ? '' : 'Please select a problem classification'
   const descriptionError = description.trim() ? '' : 'Please enter a problem description'
   const emailValue = email.trim()
@@ -87,6 +89,7 @@ function Faqs() {
       .then(() => {
         if (submitToken.current !== token) return
         setAskOpen(false)
+        setSubmitted(true)
       })
       .catch((err: unknown) => {
         if (submitToken.current !== token) return
@@ -317,6 +320,7 @@ function Faqs() {
           </div>
         </div>
       ) : null}
+      {submitted ? <SuccessDialog onClose={() => setSubmitted(false)} /> : null}
     </main>
   )
 }
