@@ -35,6 +35,10 @@ function HeadsetIcon() {
   )
 }
 
+function RequiredMark() {
+  return <span className="text-[#6B48FF]">*</span>
+}
+
 function Faqs() {
   const [groups, setGroups] = useState<FaqGroup[]>([])
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading')
@@ -256,7 +260,7 @@ function Faqs() {
             </h2>
             <form noValidate className="mx-auto mt-12 w-full max-w-[715px]" onSubmit={submitAsk}>
               <label className="block">
-                <span className="text-sm font-medium text-white sm:text-base">Problem classification*</span>
+                <span className="text-sm font-medium text-white sm:text-base">Problem classification<RequiredMark /></span>
                 <div className="mt-3.5">
                   <Select
                     value={categoryId}
@@ -273,7 +277,7 @@ function Faqs() {
                 {askTried && categoryError ? <p className="mt-1.5 text-xs text-[#E89898] sm:text-sm">{categoryError}</p> : null}
               </label>
               <label className="mt-5 block">
-                <span className="text-sm font-medium text-white sm:text-base">Problem description*</span>
+                <span className="text-sm font-medium text-white sm:text-base">Problem description<RequiredMark /></span>
                 <textarea
                   value={description}
                   maxLength={2000}
@@ -286,7 +290,7 @@ function Faqs() {
                 {askTried && descriptionError ? <p className="mt-1.5 text-xs text-[#E89898] sm:text-sm">{descriptionError}</p> : null}
               </label>
               <label className="mt-5 block">
-                <span className="text-sm font-medium text-white sm:text-base">Contact email*</span>
+                <span className="text-sm font-medium text-white sm:text-base">Contact email<RequiredMark /></span>
                 <input
                   type="email"
                   value={email}

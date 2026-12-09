@@ -255,6 +255,10 @@ function FieldError({ message }: { message: string }) {
   return <p className="mt-1.5 text-sm text-[#E89898]">{message}</p>
 }
 
+function RequiredMark() {
+  return <span className="text-[#6B48FF]"> *</span>
+}
+
 function Choices({ value, onChange }: { value: number | null; onChange: (value: number) => void }) {
   return (
     <div className="mt-2 flex flex-wrap gap-2">
@@ -334,6 +338,7 @@ function ContactSupport() {
   const simError = sim === null ? 'Please select an option' : ''
   const ntripError = ntrip === null ? 'Please select an option' : ''
   const countryError = country ? '' : 'Please select a country or region'
+  const timeZoneError = timeZone ? '' : 'Please select a time zone'
   const slotError = partialSlot
     ? 'Please complete both date and time for each option'
     : filledSlots.length >= 2
@@ -407,7 +412,7 @@ function ContactSupport() {
     event.preventDefault()
     setTried(true)
     if (submitting || done) return
-    if (modelError || uidError || sim === null || ntrip === null || countryError || slotError || emailError || descriptionError || uploadError || agreeError) return
+    if (modelError || uidError || sim === null || ntrip === null || countryError || timeZoneError || slotError || emailError || descriptionError || uploadError || agreeError) return
     const simUsed = sim
     const ntripWork = ntrip
     const timeOptions = filledSlots.map((slot) => ({ date: slot.date, time: slot.time.slice(0, 5) }))
@@ -428,7 +433,7 @@ function ContactSupport() {
           problem_desc: content,
           time_options: timeOptions,
           object_keys: objectKeys,
-          ...(timeZone ? { time_zone: Number(timeZone) } : {}),
+          time_zone: Number(timeZone),
         }).promise
         setDone(true)
         setSuccessOpen(true)
@@ -470,7 +475,7 @@ function ContactSupport() {
         className="rounded-2xl border border-white/10 bg-[#161616] px-5 py-6 sm:px-8 sm:py-7"
       >
         <div>
-          <p className="text-sm font-medium text-white sm:text-base">Equipment Model *</p>
+          <p className="text-sm font-medium text-white sm:text-base">Equipment Model<RequiredMark /></p>
           <div className="mt-2">
             <Select
               variant="solid"
@@ -486,7 +491,7 @@ function ContactSupport() {
         </div>
 
         <label className="mt-5 block">
-          <span className="text-sm font-medium text-white sm:text-base">Machine UID *</span>
+          <span className="text-sm font-medium text-white sm:text-base">Machine UID<RequiredMark /></span>
           <input
             value={machineUid}
             maxLength={64}
@@ -503,12 +508,12 @@ function ContactSupport() {
 
         <div className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2 sm:gap-x-10">
           <div>
-            <p className="text-sm font-medium text-white sm:text-base">Is a SIM card installed *</p>
+            <p className="text-sm font-medium text-white sm:text-base">Is a SIM card installed<RequiredMark /></p>
             <Choices value={sim} onChange={setSim} />
             <FieldError message={tried ? simError : ''} />
           </div>
           <div>
-            <p className="text-sm font-medium text-white sm:text-base">Is the NTRIP account available *</p>
+            <p className="text-sm font-medium text-white sm:text-base">Is the NTRIP account available<RequiredMark /></p>
             <Choices value={ntrip} onChange={setNtrip} />
             <FieldError message={tried ? ntripError : ''} />
           </div>
@@ -516,7 +521,7 @@ function ContactSupport() {
 
         <div className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2 sm:gap-x-10">
           <div>
-            <p className="text-sm font-medium text-white sm:text-base">Country/Region *</p>
+            <p className="text-sm font-medium text-white sm:text-base">Country/Region<RequiredMark /></p>
             <div className="mt-2">
               <Select
                 variant="solid"
@@ -532,24 +537,25 @@ function ContactSupport() {
             <FieldError message={dictLists.country.length === 0 && dictError ? dictError : tried ? countryError : ''} />
           </div>
           <div>
-            <p className="text-sm font-medium text-white sm:text-base">Expected investigation time</p>
+            <p className="text-sm font-medium text-white sm:text-base">Expected investigation time<RequiredMark /></p>
             <div className="mt-2">
               <Select
                 variant="solid"
                 value={timeZone}
                 placeholder="Please select a time zone"
                 filterable
+                invalid={tried && !!timeZoneError}
                 disabled={dictLists.timeZone.length === 0 && !dictError}
                 onChange={setTimeZone}
                 options={dictLists.timeZone}
               />
             </div>
-            <FieldError message={dictLists.timeZone.length === 0 && dictError ? dictError : ''} />
+            <FieldError message={dictLists.timeZone.length === 0 && dictError ? dictError : tried ? timeZoneError : ''} />
           </div>
         </div>
 
         <div className="mt-5">
-          <p className="text-sm font-medium text-white sm:text-base">Please provide 2-3 local time options *</p>
+          <p className="text-sm font-medium text-white sm:text-base">Please provide 2-3 local time options<RequiredMark /></p>
           <div className="mt-3 space-y-3">
             {slots.map((slot, index) => {
               const invalid = slotInvalid(slot)
@@ -584,7 +590,7 @@ function ContactSupport() {
         </div>
 
         <label className="mt-5 block">
-          <span className="text-sm font-medium text-white sm:text-base">Contact Email *</span>
+          <span className="text-sm font-medium text-white sm:text-base">Contact Email<RequiredMark /></span>
           <input
             type="email"
             value={email}
@@ -599,7 +605,7 @@ function ContactSupport() {
         </label>
 
         <div className="mt-5">
-          <p className="text-sm font-medium text-white sm:text-base">Problem Description *</p>
+          <p className="text-sm font-medium text-white sm:text-base">Problem Description<RequiredMark /></p>
           <div className="relative mt-2">
             <textarea
               value={description}
@@ -615,7 +621,7 @@ function ContactSupport() {
         </div>
 
         <div className="mt-5">
-          <p className="text-sm font-medium text-white sm:text-base">Image / Video *</p>
+          <p className="text-sm font-medium text-white sm:text-base">Image / Video<RequiredMark /></p>
           <button
             type="button"
             onClick={() => fileRef.current?.click()}

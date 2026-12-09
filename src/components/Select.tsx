@@ -59,7 +59,7 @@ function Select({
   const solid = variant === 'solid'
 
   return (
-    <div ref={rootRef} className="relative">
+    <div ref={rootRef} className={`relative ${open ? 'z-30' : ''}`}>
       <button
         type="button"
         disabled={disabled}
