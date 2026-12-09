@@ -179,7 +179,7 @@ function Faqs() {
       ) : (
         <div className="space-y-5 sm:mt-5">
           {groups.map((group) => (
-            <section key={group.category_id} className={`${panel} px-5 pt-5 pb-5 sm:px-6`}>
+            <section key={group.category_id} className={`${panel} px-5 py-5 sm:px-6 sm:py-4.5`}>
               <h2 className="text-sm font-semibold text-[#6B48FF] sm:text-2xl">{group.category_label_en}</h2>
               <p className="mt-1 text-[9px] text-white/60 sm:mt-2.5 sm:text-sm">Q&A</p>
               <ul className="mt-5">
