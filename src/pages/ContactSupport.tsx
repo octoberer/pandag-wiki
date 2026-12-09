@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState, type DragEvent, type SubmitEvent } from 'react'
 import { Link } from 'react-router'
 import { getDictByCode } from '../api/faq.ts'
+import { createTicket, uploadPublicFile } from '../api/ticket.ts'
 import Select, { type SelectOption } from '../components/Select.tsx'
+import SuccessDialog from '../components/SuccessDialog.tsx'
 
 const dictOptions = [
   { code: 'product_type', key: 'model' },
@@ -12,9 +14,9 @@ const dictOptions = [
 type DictKey = (typeof dictOptions)[number]['key']
 
 const choices = [
-  { value: 'yes', label: 'Yes' },
-  { value: 'no', label: 'No' },
-  { value: 'uncertain', label: 'Uncertain' },
+  { value: 1, label: 'Yes' },
+  { value: 0, label: 'No' },
+  { value: 2, label: 'Uncertain' },
 ]
 
 const IMAGE_MAX = 2 * 1024 * 1024
@@ -24,6 +26,185 @@ const control =
   'h-[42px] w-full rounded-lg border bg-[#2A2A2A] px-3 text-sm text-white outline-none placeholder:text-[#8A8A8A]'
 
 type TimeSlot = { date: string; time: string }
+
+const hours = Array.from({ length: 24 }, (_, index) => String(index).padStart(2, '0'))
+const minutes = Array.from({ length: 60 }, (_, index) => String(index).padStart(2, '0'))
+
+function PickerField({
+  type,
+  value,
+  placeholder,
+  label,
+  invalid,
+  border,
+  onChange,
+}: {
+  type: 'date' | 'time'
+  value: string
+  placeholder: string
+  label: string
+  invalid: boolean
+  border: string
+  onChange: (value: string) => void
+}) {
+  const openedAt = useRef(0)
+  const text = value ? (type === 'date' ? value.replaceAll('-', ' / ') : value.slice(0, 5)) : placeholder
+
+  return (
+    <div className="relative h-[42px]">
+      <div
+        aria-hidden
+        className={`pointer-events-none flex h-full items-center rounded-lg border bg-[#2A2A2A] px-3 text-left text-sm ${value ? 'text-white' : 'text-[#8A8A8A]'} ${border}`}
+      >
+        {text}
+      </div>
+      <input
+        type={type}
+        aria-label={label}
+        aria-invalid={invalid}
+        value={value}
+        onPointerDown={(event) => {
+          if (type !== 'time' || event.pointerType === 'touch' || event.button !== 0) return
+          try {
+            event.currentTarget.showPicker()
+          } catch {
+            // 交给浏览器自己的点击打开选择层
+          }
+        }}
+        onFocus={() => {
+          openedAt.current = performance.now()
+        }}
+        onChange={(event) => {
+          const next = event.currentTarget.value
+          onChange(next)
+          if (!next || performance.now() - openedAt.current < 200) return
+          if (!window.matchMedia('(pointer: fine)').matches) return
+          event.currentTarget.blur()
+        }}
+        className="picker-input absolute inset-0 z-10 w-full cursor-pointer border-0 text-base outline-none"
+      />
+    </div>
+  )
+}
+
+function TimeField({
+  value,
+  placeholder,
+  label,
+  invalid,
+  border,
+  onChange,
+}: {
+  value: string
+  placeholder: string
+  label: string
+  invalid: boolean
+  border: string
+  onChange: (value: string) => void
+}) {
+  const [open, setOpen] = useState(false)
+  const [dropUp, setDropUp] = useState(false)
+  const [draftHour, setDraftHour] = useState('')
+  const [draftMinute, setDraftMinute] = useState('')
+  const rootRef = useRef<HTMLDivElement>(null)
+  const hourListRef = useRef<HTMLUListElement>(null)
+  const minuteListRef = useRef<HTMLUListElement>(null)
+  const text = value ? value.slice(0, 5) : placeholder
+
+  useEffect(() => {
+    if (!open) return
+    const align = (list: HTMLUListElement | null) => {
+      const selected = list?.querySelector('[aria-selected="true"]')
+      if (!(selected instanceof HTMLElement) || !list) return
+      const top = selected.getBoundingClientRect().top - list.getBoundingClientRect().top + list.scrollTop
+      list.scrollTop = top - list.clientHeight / 2 + selected.clientHeight / 2
+    }
+    align(hourListRef.current)
+    align(minuteListRef.current)
+    const onPointer = (event: MouseEvent) => {
+      if (!rootRef.current?.contains(event.target as Node)) setOpen(false)
+    }
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return
+      event.stopPropagation()
+      setOpen(false)
+    }
+    document.addEventListener('mousedown', onPointer)
+    window.addEventListener('keydown', onKey, true)
+    return () => {
+      document.removeEventListener('mousedown', onPointer)
+      window.removeEventListener('keydown', onKey, true)
+    }
+  }, [open])
+
+  const choose = (part: 'hour' | 'minute', item: string) => {
+    const nextHour = part === 'hour' ? item : draftHour
+    const nextMinute = part === 'minute' ? item : draftMinute
+    const wasComplete = Boolean(draftHour && draftMinute)
+    if (part === 'hour') setDraftHour(item)
+    else setDraftMinute(item)
+    if (!nextHour || !nextMinute) return
+    onChange(`${nextHour}:${nextMinute}`)
+    if (!wasComplete || part === 'minute') setOpen(false)
+  }
+
+  const columns = [
+    { name: 'Hour', items: hours, selected: draftHour, part: 'hour' as const, listRef: hourListRef },
+    { name: 'Min', items: minutes, selected: draftMinute, part: 'minute' as const, listRef: minuteListRef },
+  ]
+
+  return (
+    <div ref={rootRef} className={`relative h-[42px] ${open ? 'z-30' : ''}`}>
+      <button
+        type="button"
+        aria-label={label}
+        aria-invalid={invalid}
+        aria-expanded={open}
+        onClick={() => {
+          if (open) {
+            setOpen(false)
+            return
+          }
+          const rect = rootRef.current?.getBoundingClientRect()
+          const spaceBelow = rect ? window.innerHeight - rect.bottom : 0
+          setDropUp(Boolean(rect && spaceBelow < 280 && rect.top > spaceBelow))
+          setDraftHour(value.length >= 2 ? value.slice(0, 2) : '')
+          setDraftMinute(value.length >= 5 ? value.slice(3, 5) : '')
+          setOpen(true)
+        }}
+        className={`flex h-full w-full cursor-pointer items-center rounded-lg border bg-[#2A2A2A] px-3 text-left text-sm outline-none ${value ? 'text-white' : 'text-[#8A8A8A]'} ${border}`}
+      >
+        {text}
+      </button>
+      {open ? (
+        <div className={`absolute left-0 z-30 w-[128px] overflow-hidden border border-white/10 bg-[#2a2a2a] shadow-lg ${dropUp ? 'bottom-full mb-1' : 'top-full mt-1'}`}>
+          <div className="grid grid-cols-2">
+            {columns.map((column) => (
+              <ul key={column.name} ref={column.listRef} role="listbox" aria-label={column.name} className="max-h-60 overflow-y-auto border-l border-white/10 py-1 first:border-l-0">
+                {column.items.map((item) => {
+                  const active = item === column.selected
+                  return (
+                    <li key={item}>
+                      <button
+                        type="button"
+                        role="option"
+                        aria-selected={active}
+                        onClick={() => choose(column.part, item)}
+                        className={`w-full cursor-pointer py-1.5 text-center text-sm hover:bg-white/10 ${active ? 'text-[#6B48FF]' : 'text-white'}`}
+                      >
+                        {item}
+                      </button>
+                    </li>
+                  )
+                })}
+              </ul>
+            ))}
+          </div>
+        </div>
+      ) : null}
+    </div>
+  )
+}
 
 function UploadIcon() {
   return (
@@ -74,7 +255,7 @@ function FieldError({ message }: { message: string }) {
   return <p className="mt-1.5 text-sm text-[#E89898]">{message}</p>
 }
 
-function Choices({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+function Choices({ value, onChange }: { value: number | null; onChange: (value: number) => void }) {
   return (
     <div className="mt-2 flex flex-wrap gap-2">
       {choices.map((item) => {
@@ -100,8 +281,8 @@ function ContactSupport() {
   const [dictLists, setDictLists] = useState<Record<DictKey, SelectOption[]>>({ model: [], country: [], timeZone: [] })
   const [dictError, setDictError] = useState('')
   const [machineUid, setMachineUid] = useState('')
-  const [sim, setSim] = useState('')
-  const [ntrip, setNtrip] = useState('')
+  const [sim, setSim] = useState<number | null>(null)
+  const [ntrip, setNtrip] = useState<number | null>(null)
   const [country, setCountry] = useState('')
   const [timeZone, setTimeZone] = useState('')
   const [slots, setSlots] = useState<TimeSlot[]>([
@@ -116,6 +297,10 @@ function ContactSupport() {
   const [dragging, setDragging] = useState(false)
   const [agreed, setAgreed] = useState(false)
   const [tried, setTried] = useState(false)
+  const [submitting, setSubmitting] = useState(false)
+  const [submitError, setSubmitError] = useState('')
+  const [done, setDone] = useState(false)
+  const [successOpen, setSuccessOpen] = useState(false)
 
   useEffect(() => {
     const tasks = dictOptions.map((item) => {
@@ -146,8 +331,8 @@ function ContactSupport() {
   const partialSlot = slots.some((slot) => Boolean(slot.date.trim()) !== Boolean(slot.time.trim()))
   const modelError = model ? '' : 'Please select the device model'
   const uidError = uid ? '' : 'Please enter the machine UID'
-  const simError = sim ? '' : 'Please select an option'
-  const ntripError = ntrip ? '' : 'Please select an option'
+  const simError = sim === null ? 'Please select an option' : ''
+  const ntripError = ntrip === null ? 'Please select an option' : ''
   const countryError = country ? '' : 'Please select a country or region'
   const slotError = partialSlot
     ? 'Please complete both date and time for each option'
@@ -221,6 +406,57 @@ function ContactSupport() {
   const submit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault()
     setTried(true)
+    if (submitting || done) return
+    if (modelError || uidError || sim === null || ntrip === null || countryError || slotError || emailError || descriptionError || uploadError || agreeError) return
+    const simUsed = sim
+    const ntripWork = ntrip
+    const timeOptions = filledSlots.map((slot) => ({ date: slot.date, time: slot.time.slice(0, 5) }))
+    const selectedFiles = files
+    setSubmitError('')
+    setSubmitting(true)
+    void (async () => {
+      try {
+        const objectKeys: string[] = []
+        for (const file of selectedFiles) objectKeys.push(await uploadPublicFile(file))
+        await createTicket({
+          product_type: Number(model),
+          product_id: uid,
+          sim_used: simUsed,
+          ntrip_account_work: ntripWork,
+          country_region: Number(country),
+          email: mail,
+          problem_desc: content,
+          time_options: timeOptions,
+          object_keys: objectKeys,
+          ...(timeZone ? { time_zone: Number(timeZone) } : {}),
+        }).promise
+        setDone(true)
+        setSuccessOpen(true)
+      } catch (err: unknown) {
+        setSubmitError(err instanceof Error && err.message ? err.message : "Couldn't submit. Please try again.")
+      } finally {
+        setSubmitting(false)
+      }
+    })()
+  }
+
+  const closeSuccess = () => {
+    setSim(null)
+    setNtrip(null)
+    setSlots([
+      { date: '', time: '' },
+      { date: '', time: '' },
+      { date: '', time: '' },
+    ])
+    setDescription('')
+    setFiles([])
+    setFileHint('')
+    setAgreed(false)
+    setTried(false)
+    setSubmitError('')
+    setDone(false)
+    if (fileRef.current) fileRef.current.value = ''
+    setSuccessOpen(false)
   }
 
   const dropStroke = dragging ? '#6B48FF' : tried && uploadError ? '#E89898' : 'rgba(255, 255, 255, 0.37)'
@@ -234,7 +470,7 @@ function ContactSupport() {
         className="rounded-2xl border border-white/10 bg-[#161616] px-5 py-6 sm:px-8 sm:py-7"
       >
         <div>
-          <p className="text-sm font-medium text-white">Equipment Model *</p>
+          <p className="text-sm font-medium text-white sm:text-base">Equipment Model *</p>
           <div className="mt-2">
             <Select
               variant="solid"
@@ -250,7 +486,7 @@ function ContactSupport() {
         </div>
 
         <label className="mt-5 block">
-          <span className="text-sm font-medium text-white">Machine UID *</span>
+          <span className="text-sm font-medium text-white sm:text-base">Machine UID *</span>
           <input
             value={machineUid}
             maxLength={64}
@@ -260,19 +496,19 @@ function ContactSupport() {
             className={`${control} mt-2 ${tried && uidError ? 'border-[#E89898]' : 'border-transparent'}`}
           />
         </label>
-        <p className="mt-2 text-xs leading-5 text-[#8A8A8A]">
+        <p className="mt-2 text-xs sm:text-sm leading-5 text-[#8A8A8A]">
           You can view it in the "Device Information" section of the PANDAG app, or check the label on the machine
         </p>
         <FieldError message={tried ? uidError : ''} />
 
         <div className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2 sm:gap-x-10">
           <div>
-            <p className="text-sm font-medium text-white">Is a SIM card installed *</p>
+            <p className="text-sm font-medium text-white sm:text-base">Is a SIM card installed *</p>
             <Choices value={sim} onChange={setSim} />
             <FieldError message={tried ? simError : ''} />
           </div>
           <div>
-            <p className="text-sm font-medium text-white">Is the NTRIP account available *</p>
+            <p className="text-sm font-medium text-white sm:text-base">Is the NTRIP account available *</p>
             <Choices value={ntrip} onChange={setNtrip} />
             <FieldError message={tried ? ntripError : ''} />
           </div>
@@ -280,7 +516,7 @@ function ContactSupport() {
 
         <div className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2 sm:gap-x-10">
           <div>
-            <p className="text-sm font-medium text-white">Country/Region *</p>
+            <p className="text-sm font-medium text-white sm:text-base">Country/Region *</p>
             <div className="mt-2">
               <Select
                 variant="solid"
@@ -296,7 +532,7 @@ function ContactSupport() {
             <FieldError message={dictLists.country.length === 0 && dictError ? dictError : tried ? countryError : ''} />
           </div>
           <div>
-            <p className="text-sm font-medium text-white">Expected investigation time</p>
+            <p className="text-sm font-medium text-white sm:text-base">Expected investigation time</p>
             <div className="mt-2">
               <Select
                 variant="solid"
@@ -313,33 +549,33 @@ function ContactSupport() {
         </div>
 
         <div className="mt-5">
-          <p className="text-sm font-medium text-white">Please provide 2-3 local time options *</p>
+          <p className="text-sm font-medium text-white sm:text-base">Please provide 2-3 local time options *</p>
           <div className="mt-3 space-y-3">
             {slots.map((slot, index) => {
               const invalid = slotInvalid(slot)
               const border = invalid ? 'border-[#E89898]' : 'border-transparent'
               return (
-                <div key={index} className="grid grid-cols-1 gap-2 sm:grid-cols-2 sm:items-end sm:gap-x-10">
-                  <label className="block">
-                    <span className="text-xs text-[#9A9A9A]">Option{index + 1}</span>
-                    <input
+                <div key={index}>
+                  <span className="text-xs text-[#9A9A9A] sm:text-sm">Option{index + 1}</span>
+                  <div className="mt-1.5 grid grid-cols-2 gap-2 sm:gap-x-10">
+                    <PickerField
+                      type="date"
                       value={slot.date}
-                      maxLength={32}
-                      aria-invalid={invalid}
-                      onChange={(event) => setSlot(index, 'date', event.target.value)}
                       placeholder="Year / Month / Day"
-                      className={`${control} mt-1.5 ${border}`}
+                      label={`Option${index + 1} date`}
+                      invalid={invalid}
+                      border={border}
+                      onChange={(value) => setSlot(index, 'date', value)}
                     />
-                  </label>
-                  <input
-                    value={slot.time}
-                    maxLength={16}
-                    aria-label={`Option${index + 1} time`}
-                    aria-invalid={invalid}
-                    onChange={(event) => setSlot(index, 'time', event.target.value)}
-                    placeholder="13:45"
-                    className={`${control} mt-1.5 sm:mt-0 ${border}`}
-                  />
+                    <TimeField
+                      value={slot.time}
+                      placeholder="--:--"
+                      label={`Option${index + 1} time`}
+                      invalid={invalid}
+                      border={border}
+                      onChange={(value) => setSlot(index, 'time', value)}
+                    />
+                  </div>
                 </div>
               )
             })}
@@ -348,7 +584,7 @@ function ContactSupport() {
         </div>
 
         <label className="mt-5 block">
-          <span className="text-sm font-medium text-white">Contact Email *</span>
+          <span className="text-sm font-medium text-white sm:text-base">Contact Email *</span>
           <input
             type="email"
             value={email}
@@ -363,7 +599,7 @@ function ContactSupport() {
         </label>
 
         <div className="mt-5">
-          <p className="text-sm font-medium text-white">Problem Description *</p>
+          <p className="text-sm font-medium text-white sm:text-base">Problem Description *</p>
           <div className="relative mt-2">
             <textarea
               value={description}
@@ -373,13 +609,13 @@ function ContactSupport() {
               placeholder="Please fill in"
               className={`h-24 w-full resize-none rounded-lg border bg-[#2A2A2A] px-3 pt-3 pb-7 text-sm text-white outline-none placeholder:text-[#8A8A8A] ${tried && descriptionError ? 'border-[#E89898]' : 'border-transparent'}`}
             />
-            <span className="pointer-events-none absolute right-3 bottom-2 text-xs text-[#8A8A8A]">At least 10 characters</span>
+            <span className="pointer-events-none absolute right-3 bottom-2 text-xs sm:text-sm text-[#8A8A8A]">At least 10 characters</span>
           </div>
           <FieldError message={tried ? descriptionError : ''} />
         </div>
 
         <div className="mt-5">
-          <p className="text-sm font-medium text-white">Image / Video *</p>
+          <p className="text-sm font-medium text-white sm:text-base">Image / Video *</p>
           <button
             type="button"
             onClick={() => fileRef.current?.click()}
@@ -409,7 +645,7 @@ function ContactSupport() {
             </svg>
             <UploadIcon />
             <span className="mt-3 text-sm text-white">Click to select, or drag and drop the file here</span>
-            <span className="mt-2 max-w-[680px] text-center text-xs leading-5 text-[#8A8A8A]">
+            <span className="mt-2 max-w-[680px] text-center text-xs sm:text-sm leading-5 text-[#8A8A8A]">
               Videos should not exceed 500MB, and images should not exceed 2MB. A maximum of five files can be uploaded, with a maximum of three videos
             </span>
           </button>
@@ -459,8 +695,18 @@ function ContactSupport() {
           >
             {agreed ? <CheckIcon /> : null}
           </span>
-          <span className="text-xs leading-5 text-[#9A9A9A]">
-            I have read the <span className="text-[#6B48FF]">privacy policy</span> and agree to
+          <span className="text-xs sm:text-sm leading-5 text-[#9A9A9A]">
+            I have read the{' '}
+            <a
+              href="https://www.pandag.com/privacy"
+              target="_blank"
+              rel="noreferrer"
+              className="text-[#6B48FF] hover:underline"
+              onClick={(event) => event.stopPropagation()}
+            >
+              privacy policy
+            </a>{' '}
+            and agree to
             transmit the above information to within China (PANDAG and Feishu service providers) for after-sales investigation and
             follow-up. The information will be deleted 12 months after the case is closed.
           </span>
@@ -468,20 +714,25 @@ function ContactSupport() {
         <FieldError message={tried ? agreeError : ''} />
 
         <div className="mt-6 flex items-center justify-end gap-3">
+          {submitError ? <p className="mr-auto text-sm text-[#E89898]">{submitError}</p> : null}
           <Link
             to="/"
             className="inline-flex h-10 items-center rounded-full border border-white px-5 text-sm font-medium text-white"
           >
             Back to Home
           </Link>
-          <button type="submit" className="h-10 cursor-pointer rounded-full bg-[#6B48FF] px-6 text-sm font-semibold text-white">
-            Submit
+          <button
+            type="submit"
+            disabled={submitting || done}
+            className="h-10 cursor-pointer rounded-full bg-[#6B48FF] px-6 text-sm font-semibold text-white disabled:cursor-default disabled:opacity-60"
+          >
+            {submitting ? 'Submitting' : 'Submit'}
           </button>
         </div>
       </form>
 
-      <section className="mt-8">
-        <h2 className="text-sm font-medium text-white">Other contact channels</h2>
+      <section className="mt-8 sm:pl-[60px]">
+        <h2 className="text-sm font-medium text-white sm:text-base">Other contact channels</h2>
         <a href="mailto:info@pandag.com" className="mt-4 flex items-center gap-2 text-sm text-white/80">
           <MailIcon />
           info@pandag.com
@@ -491,6 +742,7 @@ function ContactSupport() {
           Monday to Friday 09:00–18:00
         </p>
       </section>
+      {successOpen ? <SuccessDialog onClose={closeSuccess} /> : null}
     </main>
   )
 }
