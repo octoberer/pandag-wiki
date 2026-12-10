@@ -773,7 +773,7 @@ function ContactSupport() {
         </div>
       </form>
 
-      <section className="mt-8 sm:pl-[60px]">
+      <section className="mt-8 sm:pl-8">
         <h2 className="text-sm font-medium text-white sm:text-base">Other contact channels</h2>
         <a href="mailto:info@pandag.com" className="mt-4 flex items-center gap-2 text-sm text-white/80">
           <MailIcon />
