@@ -26,6 +26,8 @@ const control =
   'h-[42px] w-full rounded-lg border bg-[#2A2A2A] px-3 text-sm text-white outline-none placeholder:text-[#8A8A8A]'
 
 type TimeSlot = { date: string; time: string }
+type PickedFile = { id: string; file: File }
+type UploadTask = { abort: () => void; promise: Promise<string> }
 
 const hours = Array.from({ length: 24 }, (_, index) => String(index).padStart(2, '0'))
 const minutes = Array.from({ length: 60 }, (_, index) => String(index).padStart(2, '0'))
@@ -281,6 +283,8 @@ function Choices({ value, onChange }: { value: number | null; onChange: (value: 
 
 function ContactSupport() {
   const fileRef = useRef<HTMLInputElement>(null)
+  const fileSeq = useRef(0)
+  const uploads = useRef(new Map<string, UploadTask>())
   const [model, setModel] = useState('')
   const [dictLists, setDictLists] = useState<Record<DictKey, SelectOption[]>>({ model: [], country: [], timeZone: [] })
   const [dictError, setDictError] = useState('')
@@ -296,7 +300,7 @@ function ContactSupport() {
   ])
   const [email, setEmail] = useState('')
   const [description, setDescription] = useState('')
-  const [files, setFiles] = useState<File[]>([])
+  const [files, setFiles] = useState<PickedFile[]>([])
   const [fileHint, setFileHint] = useState('')
   const [dragging, setDragging] = useState(false)
   const [agreed, setAgreed] = useState(false)
@@ -326,6 +330,14 @@ function ContactSupport() {
       return task
     })
     return () => tasks.forEach((task) => task.abort())
+  }, [])
+
+  useEffect(() => {
+    const pending = uploads.current
+    return () => {
+      for (const task of pending.values()) task.abort()
+      pending.clear()
+    }
   }, [])
 
   const uid = machineUid.trim()
@@ -365,8 +377,21 @@ function ContactSupport() {
     return !hasDate && filledSlots.length < 2
   }
 
+  const startUpload = (id: string, file: File) => {
+    const current = uploads.current.get(id)
+    if (current) return current.promise
+    const task = uploadPublicFile(file)
+    const record: UploadTask = { abort: task.abort, promise: task.promise }
+    uploads.current.set(id, record)
+    void task.promise.catch(() => {
+      if (uploads.current.get(id) === record) uploads.current.delete(id)
+    })
+    return task.promise
+  }
+
   const addFiles = (list: FileList | File[]) => {
     const next = [...files]
+    const added: PickedFile[] = []
     let hint = ''
     for (const file of Array.from(list)) {
       const isVideo = file.type.startsWith('video/')
@@ -384,22 +409,34 @@ function ContactSupport() {
         continue
       }
       const duplicate = next.some(
-        (item) => item.name === file.name && item.size === file.size && item.lastModified === file.lastModified,
+        (item) => item.file.name === file.name && item.file.size === file.size && item.file.lastModified === file.lastModified,
       )
       if (duplicate) continue
       if (next.length >= 5) {
         hint ||= 'A maximum of five files can be uploaded'
         break
       }
-      const videos = next.filter((item) => item.type.startsWith('video/')).length
+      const videos = next.filter((item) => item.file.type.startsWith('video/')).length
       if (isVideo && videos >= 3) {
         hint ||= 'A maximum of three videos can be uploaded'
         continue
       }
-      next.push(file)
+      const picked = { id: `${++fileSeq.current}`, file }
+      next.push(picked)
+      added.push(picked)
     }
     setFiles(next)
     setFileHint(hint)
+    for (const item of added) startUpload(item.id, item.file)
+  }
+
+  const removeFile = (id: string) => {
+    if (submitting) return
+    const task = uploads.current.get(id)
+    uploads.current.delete(id)
+    task?.abort()
+    setFiles((current) => current.filter((item) => item.id !== id))
+    setFileHint('')
   }
 
   const onDrop = (event: DragEvent<HTMLButtonElement>) => {
@@ -421,8 +458,7 @@ function ContactSupport() {
     setSubmitting(true)
     void (async () => {
       try {
-        const objectKeys: string[] = []
-        for (const file of selectedFiles) objectKeys.push(await uploadPublicFile(file))
+        const objectKeys = await Promise.all(selectedFiles.map((item) => startUpload(item.id, item.file)))
         await createTicket({
           product_type: Number(model),
           product_id: uid,
@@ -454,6 +490,8 @@ function ContactSupport() {
       { date: '', time: '' },
     ])
     setDescription('')
+    for (const task of uploads.current.values()) task.abort()
+    uploads.current.clear()
     setFiles([])
     setFileHint('')
     setAgreed(false)
@@ -668,16 +706,14 @@ function ContactSupport() {
           />
           {files.length ? (
             <ul className="mt-3 space-y-1">
-              {files.map((file, index) => (
-                <li key={`${file.name}-${file.lastModified}`} className="flex items-center justify-between gap-3 text-sm text-white/80">
-                  <span className="min-w-0 truncate">{file.name}</span>
+              {files.map((item) => (
+                <li key={item.id} className="flex items-center justify-between gap-3 text-sm text-white/80">
+                  <span className="min-w-0 truncate">{item.file.name}</span>
                   <button
                     type="button"
-                    onClick={() => {
-                      setFiles((current) => current.filter((_, i) => i !== index))
-                      setFileHint('')
-                    }}
-                    className="shrink-0 cursor-pointer text-white/50"
+                    disabled={submitting}
+                    onClick={() => removeFile(item.id)}
+                    className="shrink-0 cursor-pointer text-white/50 disabled:cursor-default"
                   >
                     Remove
                   </button>
