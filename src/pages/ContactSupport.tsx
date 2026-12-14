@@ -25,6 +25,12 @@ const VIDEO_MAX = 500 * 1024 * 1024
 const control =
   'h-[42px] w-full rounded-lg border bg-[#2A2A2A] px-3 text-sm text-white outline-none placeholder:text-[#8A8A8A]'
 
+const fieldFocus =
+  'focus:border-[#6B48FF] focus:shadow-[inset_0_0_10px_1px_rgba(107,72,255,0.45)]'
+
+const fieldActive =
+  'border-[#6B48FF] shadow-[inset_0_0_10px_1px_rgba(107,72,255,0.45)]'
+
 type TimeSlot = { date: string; time: string }
 type PickedFile = { id: string; file: File }
 type UploadTask = { abort: () => void; promise: Promise<string> }
@@ -53,10 +59,10 @@ function PickerField({
   const text = value ? (type === 'date' ? value.replaceAll('-', ' / ') : value.slice(0, 5)) : placeholder
 
   return (
-    <div className="relative h-[42px]">
+    <div className="group relative h-[42px]">
       <div
         aria-hidden
-        className={`pointer-events-none flex h-full items-center rounded-lg border bg-[#2A2A2A] px-3 text-left text-sm ${value ? 'text-white' : 'text-[#8A8A8A]'} ${border}`}
+        className={`pointer-events-none flex h-full items-center rounded-lg border bg-[#2A2A2A] px-3 text-left text-sm ${value ? 'text-white' : 'text-[#8A8A8A]'} ${border} ${invalid ? '' : 'group-focus-within:border-[#6B48FF] group-focus-within:shadow-[inset_0_0_10px_1px_rgba(107,72,255,0.45)]'}`}
       >
         {text}
       </div>
@@ -174,7 +180,7 @@ function TimeField({
           setDraftMinute(value.length >= 5 ? value.slice(3, 5) : '')
           setOpen(true)
         }}
-        className={`flex h-full w-full cursor-pointer items-center rounded-lg border bg-[#2A2A2A] px-3 text-left text-sm outline-none ${value ? 'text-white' : 'text-[#8A8A8A]'} ${border}`}
+        className={`flex h-full w-full cursor-pointer items-center rounded-lg border bg-[#2A2A2A] px-3 text-left text-sm outline-none ${value ? 'text-white' : 'text-[#8A8A8A]'} ${!invalid && open ? fieldActive : border}`}
       >
         {text}
       </button>
@@ -536,7 +542,7 @@ function ContactSupport() {
             aria-invalid={tried && !!uidError}
             onChange={(event) => setMachineUid(event.target.value)}
             placeholder="G1-2026-000123"
-            className={`${control} mt-2 ${tried && uidError ? 'border-[#E89898]' : 'border-transparent'}`}
+            className={`${control} mt-2 ${tried && uidError ? 'border-[#E89898]' : `border-transparent ${fieldFocus}`}`}
           />
         </label>
         <p className="mt-2 text-xs sm:text-sm leading-5 text-[#8A8A8A]">
@@ -637,7 +643,7 @@ function ContactSupport() {
             aria-invalid={tried && !!emailError}
             onChange={(event) => setEmail(event.target.value)}
             placeholder="Please fill in"
-            className={`${control} mt-2 ${tried && emailError ? 'border-[#E89898]' : 'border-transparent'}`}
+            className={`${control} mt-2 ${tried && emailError ? 'border-[#E89898]' : `border-transparent ${fieldFocus}`}`}
           />
           <FieldError message={tried ? emailError : ''} />
         </label>
@@ -651,7 +657,7 @@ function ContactSupport() {
               aria-invalid={tried && !!descriptionError}
               onChange={(event) => setDescription(event.target.value)}
               placeholder="Please fill in"
-              className={`h-24 w-full resize-none rounded-lg border bg-[#2A2A2A] px-3 pt-3 pb-7 text-sm text-white outline-none placeholder:text-[#8A8A8A] ${tried && descriptionError ? 'border-[#E89898]' : 'border-transparent'}`}
+              className={`h-24 w-full resize-none rounded-lg border bg-[#2A2A2A] px-3 pt-3 pb-7 text-sm text-white outline-none placeholder:text-[#8A8A8A] ${tried && descriptionError ? 'border-[#E89898]' : `border-transparent ${fieldFocus}`}`}
             />
             <span className="pointer-events-none absolute right-3 bottom-2 text-xs sm:text-sm text-[#8A8A8A]">At least 10 characters</span>
           </div>

@@ -70,7 +70,7 @@ function Select({
           setKeyword('')
           setOpen((current) => !current)
         }}
-        className={`flex h-[42px] w-full cursor-pointer items-center gap-2 rounded-lg border px-2.5 text-left text-white outline-none disabled:cursor-default disabled:opacity-60 ${solid ? 'bg-[#2A2A2A] text-sm' : 'bg-white/32 text-sm font-light sm:text-base'} ${invalid ? 'border-[#E89898]' : 'border-transparent'}`}
+        className={`flex h-[42px] w-full cursor-pointer items-center gap-2 rounded-lg border px-2.5 text-left text-white outline-none disabled:cursor-default disabled:opacity-60 ${solid ? 'bg-[#2A2A2A] text-sm' : 'bg-white/32 text-sm font-light sm:text-base'} ${invalid ? 'border-[#E89898]' : solid && open ? 'border-[#6B48FF] shadow-[inset_0_0_10px_1px_rgba(107,72,255,0.45)]' : 'border-transparent'}`}
       >
         <span className={`min-w-0 flex-1 truncate ${!selected ? (solid ? 'text-[#8A8A8A]' : 'text-white/55') : ''}`}>
           {selected?.label || placeholder}
