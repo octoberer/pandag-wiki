@@ -570,7 +570,7 @@ function ContactSupport() {
               <Select
                 variant="solid"
                 value={country}
-                placeholder="Such as United States / America"
+                placeholder="Your country and region"
                 filterable
                 invalid={tried && !!countryError}
                 disabled={dictLists.country.length === 0 && !dictError}
@@ -580,6 +580,9 @@ function ContactSupport() {
             </div>
             <FieldError message={dictLists.country.length === 0 && dictError ? dictError : tried ? countryError : ''} />
           </div>
+        </div>
+
+        <div className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2 sm:gap-x-10">
           <div>
             <p className="text-sm font-medium text-white sm:text-base">Expected investigation time<RequiredMark /></p>
             <div className="mt-2">

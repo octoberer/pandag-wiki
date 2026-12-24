@@ -325,9 +325,9 @@ function Home() {
                         href={video.file_url}
                         target="_blank"
                         rel="noreferrer"
-                        className="mt-3 max-w-full truncate text-center text-[10px] text-[#6B48FF] sm:mt-4 sm:w-1/2 sm:text-[16px]"
+                        className="mt-3 max-w-full truncate text-center text-[10px] text-white sm:mt-4 sm:w-1/2 sm:text-[16px]"
                       >
-                        {videoLabel}.youtube.com
+                        Youtube: {videoLabel}.
                       </a>
                     </div>
                   )}
@@ -404,9 +404,9 @@ function Home() {
                   <button
                     type="button"
                     onClick={scrollToTop}
-                    className="cursor-pointer rounded-full bg-[#6B48FF] px-2 py-0.5 text-[9px] text-white sm:px-5 sm:py-2 sm:text-[16px]"
+                    className="inline-flex h-[22px] cursor-pointer items-center justify-center rounded-[24px] border border-white px-2 text-[10px] font-medium text-white sm:h-[42px] sm:px-[18px] sm:text-[16px]"
                   >
-                    Complete teaching
+                    Go To Top
                   </button>
                 </div>
               </div>
